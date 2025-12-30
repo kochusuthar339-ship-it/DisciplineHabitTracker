@@ -1,0 +1,151 @@
+<!DOCTYPE html><html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Discipline Habit Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: #e5e7eb;
+      margin: 0;
+      padding: 20px;
+    }
+    h1 { text-align: center; }
+    .container { max-width: 900px; margin: auto; }
+    .habits {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+    .habit {
+      background: #020617;
+      padding: 15px;
+      border-radius: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    button {
+      background: #22c55e;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-size: 16px;
+      cursor: pointer;
+      margin: 10px 0;
+    }
+    button:hover { background: #16a34a; }
+    .stats {
+      display: flex;
+      justify-content: space-around;
+      margin: 15px 0;
+    }
+    .box {
+      background: #020617;
+      padding: 15px;
+      border-radius: 12px;
+      text-align: center;
+      width: 45%;
+    }
+    .chart-box {
+      background: #020617;
+      padding: 20px;
+      border-radius: 12px;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>💪 Discipline Habit Tracker</h1>  <div class="habits">
+    <div class="habit"><label>📚 Study (2 blocks)</label><input type="checkbox" class="h"></div>
+    <div class="habit"><label>🏋️ Gym / Workout</label><input type="checkbox" class="h"></div>
+    <div class="habit"><label>📊 Trading (1 setup)</label><input type="checkbox" class="h"></div>
+    <div class="habit"><label>📵 Phone &lt; 3 hrs</label><input type="checkbox" class="h"></div>
+    <div class="habit"><label>🌙 Sleep before 11:30</label><input type="checkbox" class="h"></div>
+  </div><button onclick="saveDay()">Save Today</button>
+
+  <div class="stats">
+    <div class="box">
+      <h3>🔥 Current Streak</h3>
+      <p id="streak">0 days</p>
+    </div>
+    <div class="box">
+      <h3>📅 Total Days</h3>
+      <p id="days">0</p>
+    </div>
+  </div>  <div class="chart-box">
+    <canvas id="dailyChart"></canvas>
+  </div>  <div class="chart-box">
+    <canvas id="weeklyChart"></canvas>
+  </div>
+</div><script>
+let records = JSON.parse(localStorage.getItem('records')) || [];
+
+function saveDay() {
+  const checks = document.querySelectorAll('.h');
+  let count = 0;
+  checks.forEach(c => { if (c.checked) count++; c.checked = false; });
+
+  const today = new Date().toLocaleDateString();
+  records.push({ date: today, value: count });
+  localStorage.setItem('records', JSON.stringify(records));
+  updateStats();
+  drawCharts();
+}
+
+function updateStats() {
+  document.getElementById('days').innerText = records.length;
+  let streak = 0;
+  for (let i = records.length - 1; i >= 0; i--) {
+    if (records[i].value >= 3) streak++;
+    else break;
+  }
+  document.getElementById('streak').innerText = streak + ' days';
+}
+
+function drawCharts() {
+  const labels = records.map(r => r.date);
+  const data = records.map(r => r.value);
+
+  dailyChart.data.labels = labels;
+  dailyChart.data.datasets[0].data = data;
+  dailyChart.update();
+
+  const weeks = {};
+  records.forEach(r => {
+    const w = new Date(r.date).getWeek();
+    weeks[w] = (weeks[w] || 0) + r.value;
+  });
+
+  weeklyChart.data.labels = Object.keys(weeks);
+  weeklyChart.data.datasets[0].data = Object.values(weeks);
+  weeklyChart.update();
+}
+
+Date.prototype.getWeek = function () {
+  const d = new Date(Date.UTC(this.getFullYear(), this.getMonth(), this.getDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+};
+
+const dailyChart = new Chart(document.getElementById('dailyChart'), {
+  type: 'line',
+  data: { labels: [], datasets: [{ label: 'Daily Habits', data: [] }] },
+  options: { scales: { y: { min: 0, max: 5 } } }
+});
+
+const weeklyChart = new Chart(document.getElementById('weeklyChart'), {
+  type: 'bar',
+  data: { labels: [], datasets: [{ label: 'Weekly Total', data: [] }] }
+});
+
+updateStats();
+drawCharts();
+</script></body>
+  </html>
